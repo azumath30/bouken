@@ -1,4 +1,4 @@
-<!--1201-0658-->
+<!--1201-0740-->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -837,4 +837,80 @@
             connectionStatus.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-red-950 text-red-400 border border-red-800";
             connectionStatus.innerHTML = '<span class="w-2 h-2 mr-1.5 bg-red-500 rounded-full"></span>未接続';
             connectBtn.textContent = 'Arduino接続';
-            connectBtn.className = "px-4 py-2 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-sm font-medium rounded-xl shadow-
+            connectBtn.className = "px-4 py-2 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-sm font-medium rounded-xl shadow-lg shadow-emerald-900/30 transition-all duration-200";
+            port = null;
+            reader = null;
+            inputDone = null;
+            inputStream = null;
+        }
+
+        // ===== イベント登録 =====
+        if (connectBtn) {
+            connectBtn.addEventListener('click', () => {
+                if (port) {
+                    disconnectSerial();
+                } else {
+                    connectSerial();
+                }
+            });
+        }
+
+        if (startBtn) {
+            startBtn.addEventListener('click', () => {
+                if (gameState === 'PLAYING') return;
+                // 音声の利用をユーザー操作で解放（一部ブラウザ対策）
+                if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
+                startNewGame();
+            });
+        }
+
+        modeButtons.forEach((btn) => {
+            btn.addEventListener('click', () => setGameMode(btn.dataset.mode));
+        });
+
+        if (clearRankingBtn) {
+            clearRankingBtn.addEventListener('click', () => {
+                if (!confirm('ランキングをリセットしますか？')) return;
+                rankings = [];
+                try { localStorage.removeItem('arduino_game_rankings_v8'); } catch (e) {}
+                renderRanking();
+                appendLog('ランキングをリセットしました');
+            });
+        }
+
+        if (simKeyboardBtn) {
+            simKeyboardBtn.addEventListener('click', () => {
+                appendLog('キーボード入力: 1〜9キー → R0〜R8、0キー → R9');
+            });
+        }
+
+        // キーボード 1〜9 → R0〜R8、0 → R9
+        document.addEventListener('keydown', (e) => {
+            if (e.repeat) return;
+            const tag = (e.target && e.target.tagName) || '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+            if (/^[0-9]$/.test(e.key)) {
+                e.preventDefault();
+                const n = parseInt(e.key, 10);
+                handleButtonPress(n === 0 ? 9 : n - 1);
+            }
+        });
+
+        if ('serial' in navigator) {
+            navigator.serial.addEventListener('disconnect', (e) => {
+                if (port && e.target === port) {
+                    keepReading = false;
+                    connectStatusDisconnected();
+                    appendLog('Arduinoが取り外されました', true);
+                }
+            });
+        }
+
+        // ===== 初期化 =====
+        initButtonGrid();
+        setGameMode('MODE1');
+        renderRanking();
+    })();
+    </script>
+</body>
+</html>
