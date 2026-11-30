@@ -1,4 +1,4 @@
-<!--1201-0649-v1.9-->
+<!--1102-0625-v2.0-->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -78,10 +78,10 @@
             </div>
 
             <!-- Target Number Display Box (Giant Typography filling space) -->
-            <div class="flex flex-col items-center justify-center py-6 bg-gradient-to-b from-slate-950/90 to-slate-900/50 rounded-2xl border border-slate-800 mb-4 relative overflow-hidden">
+            <div id="targetBox" class="flex flex-col items-center justify-center py-4 bg-gradient-to-b from-slate-950/90 to-slate-900/50 rounded-2xl border border-slate-800 mb-4 relative overflow-hidden">
                 <span id="modeTitleBadge" class="text-xs text-emerald-400 uppercase tracking-widest mb-1 font-semibold">【1〜10 単数モード】</span>
-                <span class="text-[10px] text-slate-400 uppercase tracking-widest mb-1">お題の数字</span>
-                <div class="flex items-center gap-4">
+                <span id="targetSubLabel" class="text-[10px] text-slate-400 uppercase tracking-widest mb-1">お題の数字</span>
+                <div class="flex items-center justify-center gap-6">
                     <div id="targetNumber" class="text-9xl sm:text-[11rem] leading-none font-black text-white tracking-tighter font-mono drop-shadow-[0_0_50px_rgba(52,211,153,0.6)] my-3">
                         --
                     </div>
@@ -91,7 +91,7 @@
                         <span id="koreanText" class="text-3xl sm:text-4xl font-black font-sans mt-1">--</span>
                     </div>
                 </div>
-                <div id="targetHint" class="text-xs text-slate-400 mt-3 font-mono text-center px-4">
+                <div id="targetHint" class="text-xs text-slate-400 mt-2 font-mono text-center px-4">
                     「スタート」ボタンを押してゲームを開始してください
                 </div>
             </div>
@@ -155,7 +155,7 @@
     </main>
 
     <footer class="w-full max-w-4xl text-center text-xs text-slate-500 pt-2 border-t border-slate-800">
-        <p>Arduino 10ボタンゲーム v1.9 - 韓国語音声読み上げ・縦の5の合成対応</p>
+        <p>Arduino 10ボタンゲーム v2.0 - 韓国語音声読み上げ・縦の5の合成対応</p>
     </footer>
 
     <script>
@@ -172,6 +172,8 @@
         const serialLog = document.getElementById('serialLog');
         const startBtn = document.getElementById('startBtn');
         const simKeyboardBtn = document.getElementById('simKeyboardBtn');
+        const targetBox = document.getElementById('targetBox');
+        const targetSubLabel = document.getElementById('targetSubLabel');
         const targetNumberEl = document.getElementById('targetNumber');
         const targetHintEl = document.getElementById('targetHint');
         const scoreDisplay = document.getElementById('scoreDisplay');
@@ -198,6 +200,9 @@
         const rulesHintBox = document.getElementById('rulesHintBox');
         const koreanBadge = document.getElementById('koreanBadge');
         const koreanText = document.getElementById('koreanText');
+
+        const TARGET_DEFAULT_CLASS = "text-9xl sm:text-[11rem] leading-none font-black text-white tracking-tighter font-mono drop-shadow-[0_0_50px_rgba(52,211,153,0.6)] my-3";
+        const TARGET_VERTICAL_CLASS = "leading-none font-black text-white font-mono drop-shadow-[0_0_30px_rgba(52,211,153,0.45)] my-0";
 
         let currentMode = 'MODE1';
 
@@ -264,11 +269,26 @@
             };
         }
 
+        function resetTargetDisplayStyle(isVertical) {
+            if (isVertical) {
+                targetBox.classList.remove('py-4');
+                targetBox.classList.add('py-3');
+                targetSubLabel.classList.add('hidden');
+                targetNumberEl.className = TARGET_VERTICAL_CLASS;
+            } else {
+                targetBox.classList.remove('py-3');
+                targetBox.classList.add('py-4');
+                targetSubLabel.classList.remove('hidden');
+                targetNumberEl.className = TARGET_DEFAULT_CLASS;
+            }
+        }
+
         function setGameMode(mode) {
             if (gameState === 'PLAYING') return;
             currentMode = mode;
             const inactiveClass = "flex-1 sm:flex-initial px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-lg border border-slate-700 transition-all";
             modeBtns.forEach(btn => { btn.className = inactiveClass; });
+            resetTargetDisplayStyle(false);
 
             if (mode === 'MODE1') {
                 mode1Btn.className = "flex-1 sm:flex-initial px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow transition-all";
@@ -321,521 +341,4 @@
                 const topText = mode === 5 ? '1' : '<span class="text-amber-400">□</span>';
                 const bottomText = mode === 5 ? '<span class="text-amber-400">□</span>' : '1';
                 rulesHintBox.innerHTML = `
-                    <p><strong class="text-slate-200">${mode === 5 ? '縦: ○＋□＝5' : '縦: □＋○＝5'} モード:</strong></p>
-                    <p>縦のひっ算（例: 上 ${topText}、下 ＋${bottomText}、答え 5）で、<span class="text-emerald-400">□に入る数字</span>を入力してください。</p>
-                    <p>○の数字は <span class="text-cyan-400">0〜5</span>（6種類すべて登場＋ランダム4問＝全10問）！</p>
-                    <p><strong class="text-slate-200">入力方法:</strong> 0は <span class="text-emerald-400">R9</span> 単体、1〜4は R0〜、5は R0〜R4 または <span class="text-emerald-400">R4単体</span>でも可。</p>
-                `;
-            } else {
-                rulesHintBox.innerHTML = `
-                    <p><strong class="text-slate-200">2桁モードルール (10〜99):</strong></p>
-                    <p>数字Nを入力するには <span class="text-emerald-400">R0〜R(N-1) をまとめて押す</span>（例: 4なら R0,R1,R2,R3 を0.5秒以内に）。</p>
-                    <p>十の位は <span class="text-cyan-400">1〜9</span>（0除外）、一の位は <span class="text-cyan-400">1〜9</span> がすべて1回ずつ登場！</p>
-                    <p><strong class="text-slate-200">入力ルール:</strong> まず十の位のボタン群を押し、次に一の位のボタン群を押してください。</p>
-                `;
-            }
-        }
-
-        mode1Btn.addEventListener('click', () => setGameMode('MODE1'));
-        mode2Btn.addEventListener('click', () => setGameMode('MODE2'));
-        mode3Btn.addEventListener('click', () => setGameMode('MODE3'));
-        mode4Btn.addEventListener('click', () => setGameMode('MODE4'));
-        mode5Btn.addEventListener('click', () => setGameMode('MODE5'));
-        mode6Btn.addEventListener('click', () => setGameMode('MODE6'));
-
-        function initButtonGrid() {
-            buttonGrid.innerHTML = '';
-            for (let i = 0; i < 10; i++) {
-                const btn = document.createElement('div');
-                btn.id = `btn-R${i}`;
-                btn.className = BTN_IDLE_CLASS;
-                btn.textContent = `R${i}`;
-                buttonGrid.appendChild(btn);
-                buttonStates[i] = btn;
-            }
-        }
-
-        function updateButtonUI(key, active) {
-            const idx = parseInt(key.replace('R', ''), 10);
-            const btn = buttonStates[idx];
-            if (!btn) return;
-            btn.className = active ? BTN_ACTIVE_CLASS : BTN_IDLE_CLASS;
-        }
-
-        function appendLog(message, isError = false) {
-            const placeholder = serialLog.querySelector('.italic');
-            if (placeholder) placeholder.remove();
-            const line = document.createElement('div');
-            line.className = isError ? 'text-red-400' : 'text-slate-300';
-            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            line.textContent = `[${time}] ${message}`;
-            serialLog.appendChild(line);
-            serialLog.scrollTop = serialLog.scrollHeight;
-        }
-
-        function startNewGame() {
-            currentScore = 0;
-            currentRound = 0;
-            scoreDisplay.textContent = currentScore;
-            gameState = 'PLAYING';
-            startBtn.textContent = 'ゲーム中...';
-            startBtn.disabled = true;
-            modeBtns.forEach(btn => { btn.disabled = true; });
-            koreanBadge.classList.add('hidden');
-
-            if (isFiveVerticalMode(currentMode)) {
-                // 0〜5（6個）を必ず1回ずつ + ランダムに4つ追加して10問
-                let givens = [0, 1, 2, 3, 4, 5];
-                for (let i = 0; i < 4; i++) {
-                    givens.push(Math.floor(Math.random() * 6));
-                }
-                for (let i = givens.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [givens[i], givens[j]] = [givens[j], givens[i]];
-                }
-                questionQueue = givens;
-                appendLog(currentMode === 'MODE5'
-                    ? `縦: ○＋□＝5 モード開始！ 出題順(上の○): ${questionQueue.join(', ')}`
-                    : `縦: □＋○＝5 モード開始！ 出題順(下の○): ${questionQueue.join(', ')}`);
-            } else if (isTenMode(currentMode)) {
-                // 1〜9を必ず1回ずつ + ランダムに1つ追加して10問
-                let givens = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-                givens.push(Math.floor(Math.random() * 9) + 1);
-                for (let i = givens.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [givens[i], givens[j]] = [givens[j], givens[i]];
-                }
-                questionQueue = givens;
-                appendLog(currentMode === 'MODE3'
-                    ? `10は○と□モード開始！ 出題順(10は○と): ${questionQueue.join(', ')}`
-                    : `10は□と○モード開始！ 出題順(10は□と○): ${questionQueue.join(', ')}`);
-            } else if (currentMode === 'MODE1') {
-                let nums = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-                for (let i = nums.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [nums[i], nums[j]] = [nums[j], nums[i]];
-                }
-                questionQueue = nums;
-                appendLog(`1〜10モード開始！ 出題順: ${questionQueue.join(', ')}`);
-            } else {
-                let units = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-                let extraUnit = Math.floor(Math.random() * 9) + 1;
-                units.push(extraUnit);
-                
-                for (let i = units.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [units[i], units[j]] = [units[j], units[i]];
-                }
-
-                questionQueue = units.map(u => {
-                    const tens = Math.floor(Math.random() * 9) + 1;
-                    return tens * 10 + u;
-                });
-                appendLog(`2桁モード開始！ 出題順: ${questionQueue.join(', ')}`);
-            }
-
-            currentDigitsInput = [];
-            recentInputs = [];
-            nextRound();
-        }
-
-        function nextRound() {
-            currentRound++;
-            if (currentRound > maxRounds) {
-                endGame();
-                return;
-            }
-            roundDisplay.textContent = `${currentRound} / ${maxRounds}`;
-            if (isFiveVerticalMode(currentMode)) {
-                givenNum = questionQueue[currentRound - 1];
-                targetNum = 5 - givenNum;
-                const box = '<span class="inline-block min-w-[2.5rem] px-2 rounded-lg border-2 border-dashed border-amber-400 text-amber-400">□</span>';
-                const topRow = currentMode === 'MODE5' ? givenNum : box;
-                const bottomRow = currentMode === 'MODE5' ? box : givenNum;
-                targetNumberEl.innerHTML = `
-                    <div class="inline-flex flex-col items-end font-mono text-5xl sm:text-7xl leading-tight select-none">
-                        <div class="pr-2">${topRow}</div>
-                        <div class="w-full flex items-center justify-between gap-4 border-b-4 border-slate-300 pb-1 pr-2">
-                            <span class="text-cyan-400">＋</span>
-                            <span>${bottomRow}</span>
-                        </div>
-                        <div class="pr-2 pt-1 text-emerald-400">5</div>
-                    </div>
-                `;
-                targetHintEl.textContent = "ヒント: 縦のひっ算で合計5になるように □ に入る数字を入力しよう（0はR9）";
-            } else if (isTenMode(currentMode)) {
-                givenNum = questionQueue[currentRound - 1];
-                targetNum = 10 - givenNum;
-                const box = '<span class="text-amber-400">□</span>';
-                const question = currentMode === 'MODE3' ? `10は${givenNum}と${box}` : `10は${box}と${givenNum}`;
-                targetNumberEl.innerHTML = `<span class="text-6xl sm:text-8xl">${question}</span>`;
-                targetHintEl.textContent = "ヒント: 10になるように □ に入る数字を入力しよう";
-            } else {
-                targetNum = questionQueue[currentRound - 1];
-                targetNumberEl.textContent = targetNum;
-                targetHintEl.textContent = getHintText(targetNum, currentMode);
-            }
-            currentDigitsInput = [];
-            recentInputs = [];
-            if (mode1EvalTimer) { clearTimeout(mode1EvalTimer); mode1EvalTimer = null; }
-            koreanBadge.classList.add('hidden');
-
-            // 補数モードでは答えを言わないよう、表示中の数字を読み上げる
-            speakKorean(getKoreanWord(isComplementMode(currentMode) ? givenNum : targetNum));
-
-            timeLeft = currentMode === 'MODE2' ? 12.0 : isComplementMode(currentMode) ? 8.0 : 5.0;
-            gameTimerEl.textContent = `${timeLeft.toFixed(1)}秒`;
-            
-            if (roundTimer) clearInterval(roundTimer);
-            roundTimer = setInterval(() => {
-                timeLeft -= 0.1;
-                if (timeLeft <= 0) {
-                    gameTimerEl.textContent = '時間切れ!';
-                    appendLog(`時間切れ! (お題: ${targetNum})`, true);
-                    speakKorean("오답");
-                    clearInterval(roundTimer);
-
-                    // Show Korean pronunciation badge and wait 2 seconds before next round
-                    koreanText.textContent = getKoreanWord(targetNum);
-                    koreanBadge.classList.remove('hidden');
-                    setTimeout(nextRound, 2000);
-                } else {
-                    gameTimerEl.textContent = `${timeLeft.toFixed(1)}秒`;
-                }
-            }, 100);
-        }
-
-        function getHintText(n, mode) {
-            if (mode === 'MODE1') {
-                switch(n) {
-                    case 0: return "ヒント: R9 を押せ (ボタン10 = 数字0)";
-                    case 1: return "ヒント: R0 を押せ (ボタン1)";
-                    case 2: return "ヒント: R0, R1 を順にまたは同時に";
-                    case 3: return "ヒント: R0〜R2 を入力";
-                    case 4: return "ヒント: R0〜R3 を入力";
-                    case 5: return "ヒント: R0〜R4 または R4単体でもOK";
-                    case 6: return "ヒント: R0〜R5 または R4→R5 (0.5秒以内/逆順も可)";
-                    case 7: return "ヒント: フルセット または R4→R6 (0.5秒以内)";
-                    case 8: return "ヒント: フルセット または R4→R7 (0.5秒以内)";
-                    case 9: return "ヒント: フルセット または R4→R8 (0.5秒以内)";
-                    case 10: return "ヒント: フルセット または R4 + R9 でOK！";
-                    default: return "";
-                }
-            } else {
-                const tens = Math.floor(n / 10);
-                const units = n % 10;
-                return `ヒント: 十の位「${tens}」→ R0〜R${tens - 1} をまとめて押す , 一の位「${units}」→ R0〜R${units - 1} をまとめて押す`;
-            }
-        }
-
-        function handleButtonPress(rIndex) {
-            const key = `R${rIndex}`;
-            appendLog(`ボタン検知: ${key} (ボタン${rIndex + 1})`);
-            
-            updateButtonUI(key, true);
-            setTimeout(() => updateButtonUI(key, false), 250);
-
-            // ルール: ボタン1->R0 (数字の1), ボタン2->R1 (数字の2) ... ボタン10->R9 (数字の10または0)
-            let spokenNum = rIndex + 1;
-            if (spokenNum === 10) spokenNum = 0;
-            speakKorean(getKoreanWord(spokenNum));
-
-            if (gameState !== 'PLAYING') return;
-
-            if (currentMode === 'MODE1' || isComplementMode(currentMode)) {
-                const now = Date.now();
-                recentInputs = recentInputs.filter(item => now - item.time < TIME_WINDOW);
-                recentInputs.push({ index: rIndex, time: now });
-
-                // 連続押下が落ち着くまで判定を遅らせる（例: 8を10ボタン全押しの途中で誤判定しないように）
-                if (mode1EvalTimer) clearTimeout(mode1EvalTimer);
-                mode1EvalTimer = setTimeout(() => {
-                    mode1EvalTimer = null;
-                    if (checkTargetCondition(targetNum)) {
-                        speakKorean("정답");
-                        onRoundSuccess();
-                    }
-                }, MODE1_SETTLE_MS);
-            } else {
-                // 2桁モード: 数字N は R0〜R(N-1) をまとめて(TIME_WINDOW以内に)押す方式
-                const now = Date.now();
-                recentInputs = recentInputs.filter(item => now - item.time < TIME_WINDOW);
-                recentInputs.push({ index: rIndex, time: now });
-                const pressedIndices = recentInputs.map(item => item.index);
-
-                const expectedTensDigit = Math.floor(targetNum / 10);
-                const expectedUnitsDigit = targetNum % 10;
-
-                if (currentDigitsInput.length === 0) {
-                    const neededMax = expectedTensDigit - 1;
-                    if (rIndex > neededMax) {
-                        appendLog(`十の位ミス (入力:R${rIndex}, 必要ボタン:R0〜R${neededMax})`, true);
-                        speakKorean("오답");
-                        recentInputs = [];
-                    } else if (hasFullRange(pressedIndices, 0, neededMax)) {
-                        appendLog(`十の位一致 (R0〜R${neededMax} = 数字${expectedTensDigit})。次の一の位を入力！`);
-                        targetHintEl.textContent = `十の位OK! 次に一の位「${expectedUnitsDigit}」を入力`;
-                        currentDigitsInput.push('tens');
-                        recentInputs = [];
-                    }
-                } else if (currentDigitsInput.length === 1) {
-                    const neededMax = expectedUnitsDigit - 1;
-                    if (rIndex > neededMax) {
-                        appendLog(`一の位ミス (入力:R${rIndex}, 必要ボタン:R0〜R${neededMax})。最初からやり直し`, true);
-                        speakKorean("오답");
-                        currentDigitsInput = [];
-                        recentInputs = [];
-                        targetHintEl.textContent = `やり直し: まず十の位「${expectedTensDigit}」を入力`;
-                    } else if (hasFullRange(pressedIndices, 0, neededMax)) {
-                        currentDigitsInput.push('units');
-                        speakKorean("정답");
-                        recentInputs = [];
-                        onRoundSuccess();
-                    }
-                }
-            }
-        }
-
-        function onRoundSuccess() {
-            clearInterval(roundTimer);
-            if (mode1EvalTimer) { clearTimeout(mode1EvalTimer); mode1EvalTimer = null; }
-            const points = Math.ceil(timeLeft * 10) + (currentMode === 'MODE2' ? 100 : isComplementMode(currentMode) ? 70 : 50);
-            currentScore += points;
-            scoreDisplay.textContent = currentScore;
-            targetNumberEl.textContent = `正解!`;
-
-            let logMsg = `🎉 正解！ お題: ${targetNum}`;
-            if (currentMode === 'MODE3') logMsg = `🎉 正解！ 10は${givenNum}と${targetNum}`;
-            else if (currentMode === 'MODE4') logMsg = `🎉 正解！ 10は${targetNum}と${givenNum}`;
-            else if (currentMode === 'MODE5') logMsg = `🎉 正解！ ${givenNum} ＋ ${targetNum} ＝ 5`;
-            else if (currentMode === 'MODE6') logMsg = `🎉 正解！ ${targetNum} ＋ ${givenNum} ＝ 5`;
-            appendLog(logMsg);
-
-            // Show Korean pronunciation badge and wait 2 seconds before next round
-            koreanText.textContent = getKoreanWord(targetNum);
-            koreanBadge.classList.remove('hidden');
-
-            recentInputs = [];
-            currentDigitsInput = [];
-            
-            setTimeout(nextRound, 2000);
-        }
-
-        function hasFullRange(pressedIndices, start, end) {
-            for (let i = start; i <= end; i++) {
-                if (!pressedIndices.includes(i)) return false;
-            }
-            return true;
-        }
-
-        function checkTargetCondition(target) {
-            const now = Date.now();
-            recentInputs = recentInputs.filter(item => now - item.time < TIME_WINDOW);
-            const pressedSet = new Set(recentInputs.map(i => i.index));
-
-            // 押された組み合わせが「ちょうど」expectedの集合と一致するときのみ true（余分なボタンが混ざっていたら不正解）
-            const isExact = (expected) => {
-                if (pressedSet.size !== expected.length) return false;
-                return expected.every((i) => pressedSet.has(i));
-            };
-            const fullRange = (end) => Array.from({ length: end + 1 }, (_, i) => i);
-
-            switch(target) {
-                case 0: return isExact([9]);
-                case 1: return isExact([0]);
-                case 2: return isExact(fullRange(1));
-                case 3: return isExact(fullRange(2));
-                case 4: return isExact(fullRange(3));
-                case 5:
-                    return isExact(fullRange(4)) || isExact([4]);
-                case 6:
-                    return isExact(fullRange(5)) || isExact([4, 5]);
-                case 7:
-                    return isExact(fullRange(6)) || isExact([4, 6]);
-                case 8:
-                    return isExact(fullRange(7)) || isExact([4, 7]);
-                case 9:
-                    return isExact(fullRange(8)) || isExact([4, 8]);
-                case 10:
-                    return isExact(fullRange(9)) || isExact([4, 9]);
-                default:
-                    return false;
-            }
-        }
-
-        function endGame() {
-            gameState = 'IDLE';
-            targetNumberEl.textContent = 'END';
-            targetHintEl.textContent = `最終スコア: ${currentScore} 点`;
-            gameTimerEl.textContent = '終了';
-            startBtn.textContent = 'もう一度プレイ';
-            startBtn.disabled = false;
-            modeBtns.forEach(btn => { btn.disabled = false; });
-            koreanBadge.classList.add('hidden');
-            appendLog(`ゲーム終了！ 最終スコア: ${currentScore}`);
-
-            saveRanking(currentScore);
-        }
-
-        function saveRanking(score) {
-            const modeNameMap = {
-                'MODE1': '[単数]',
-                'MODE2': '[2桁]',
-                'MODE3': '[10は○と□]',
-                'MODE4': '[10は□と○]',
-                'MODE5': '[縦:○+□=5]',
-                'MODE6': '[縦:□+○=5]'
-            };
-            const modeName = modeNameMap[currentMode] || '';
-            const dateStr = new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            rankings.push({ score: score, mode: modeName, date: dateStr });
-            rankings.sort((a, b) => b.score - a.score);
-            rankings = rankings.slice(0, 3);
-            localStorage.setItem('arduino_game_rankings_v8', JSON.stringify(rankings));
-            renderRanking();
-        }
-
-        function renderRanking() {
-            rankingListEl.innerHTML = '';
-            if (rankings.length === 0) {
-                rankingListEl.innerHTML = '<span class="text-slate-600 italic">まだ記録がありません</span>';
-                return;
-            }
-            rankings.forEach((item, index) => {
-                const medals = ['🥇', '🥈', '🥉'];
-                const div = document.createElement('div');
-                div.className = "flex justify-between items-center py-1 border-b border-slate-900 last:border-0";
-                div.innerHTML = `
-                    <span class="font-bold text-slate-200">${medals[index]} ${index + 1}位 <span class="text-[10px] text-cyan-400">${item.mode || ''}</span></span>
-                    <span class="text-emerald-400 font-extrabold">${item.score}点</span>
-                    <span class="text-[9px] text-slate-500">${item.date}</span>
-                `;
-                rankingListEl.appendChild(div);
-            });
-        }
-
-        async function connectSerial() {
-            if (!('serial' in navigator)) {
-                appendLog('お使いのブラウザはWeb Serial APIに対応していません。', true);
-                return;
-            }
-
-            try {
-                port = await navigator.serial.requestPort();
-                await port.open({ baudRate: 9600 });
-
-                keepReading = true;
-                connectStatusConnected();
-                appendLog('シリアルポート接続成功 (9600 baud)');
-
-                const textDecoder = new TextDecoderStream();
-                inputDone = port.readable.pipeTo(textDecoder.writable);
-                inputStream = textDecoder.readable;
-                reader = inputStream.getReader();
-
-                readLoop();
-
-            } catch (error) {
-                console.error('接続エラー:', error);
-                appendLog(`接続エラー: ${error.message}`, true);
-                connectStatusDisconnected();
-            }
-        }
-
-        function handleSerialData(line) {
-            line = line.trim();
-            if (!line) return;
-            const match = line.match(/^R(\d)$/);
-            if (!match) {
-                appendLog(`不明なデータ: ${line}`, true);
-                return;
-            }
-            handleButtonPress(parseInt(match[1], 10));
-        }
-
-        async function readLoop() {
-            let buffer = '';
-            try {
-                while (keepReading) {
-                    const { value, done } = await reader.read();
-                    if (done) break;
-                    if (value) {
-                        buffer += value;
-                        let lines = buffer.split('\n');
-                        buffer = lines.pop();
-                        for (let line of lines) {
-                            handleSerialData(line);
-                        }
-                    }
-                }
-            } catch (error) {
-                appendLog(`読み取りエラー: ${error.message}`, true);
-            } finally {
-                if (reader) reader.releaseLock();
-            }
-        }
-
-        async function disconnectSerial() {
-            keepReading = false;
-            try {
-                if (reader) await reader.cancel();
-                if (inputDone) await inputDone.catch(() => {});
-                if (port) await port.close();
-            } catch (error) {
-                console.error('切断エラー:', error);
-            }
-            connectStatusDisconnected();
-            appendLog('シリアルポート切断');
-        }
-
-        function connectStatusConnected() {
-            connectionStatus.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-emerald-950 text-emerald-400 border border-emerald-800";
-            connectionStatus.innerHTML = '<span class="w-2 h-2 mr-1.5 bg-emerald-500 rounded-full"></span>接続中';
-            connectBtn.textContent = '切断する';
-            connectBtn.className = "px-4 py-2 bg-red-600 hover:bg-red-500 active:bg-red-700 text-white text-sm font-medium rounded-xl shadow-lg shadow-red-900/30 transition-all duration-200";
-        }
-
-        function connectStatusDisconnected() {
-            connectionStatus.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-red-950 text-red-400 border border-red-800";
-            connectionStatus.innerHTML = '<span class="w-2 h-2 mr-1.5 bg-red-500 rounded-full"></span>未接続';
-            connectBtn.textContent = 'Arduino接続';
-            connectBtn.className = "px-4 py-2 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-sm font-medium rounded-xl shadow-lg shadow-emerald-900/30 transition-all duration-200";
-        }
-
-        connectBtn.addEventListener('click', () => {
-            if (port && port.readable && keepReading) {
-                disconnectSerial();
-            } else {
-                connectSerial();
-            }
-        });
-
-        startBtn.addEventListener('click', startNewGame);
-
-        clearRankingBtn.addEventListener('click', () => {
-            if (confirm('ランキング記録をリセットしますか？')) {
-                rankings = [];
-                localStorage.removeItem('arduino_game_rankings_v8');
-                renderRanking();
-            }
-        });
-
-        window.addEventListener('keydown', (e) => {
-            if (e.key >= '0' && e.key <= '9') {
-                const idx = parseInt(e.key, 10);
-                handleButtonPress(idx);
-            }
-        });
-
-        simKeyboardBtn.addEventListener('click', () => {
-            alert('キーボードの「0」〜「9」キーを押すと、それぞれ R0〜R9 の入力をシミュレートできます！');
-        });
-
-        window.onload = () => {
-            initButtonGrid();
-            setGameMode('MODE1');
-            renderRanking();
-        };
-    </script>
-</body>
-</html>
+                    <p><strong class="text-slate-200">${mode === 5 ? '縦: ○＋□＝5' : '縦: □＋○＝5'} モード
